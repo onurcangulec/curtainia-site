@@ -1,0 +1,13 @@
+<section class="sec alt">
+ <div class="wrap">
+  <div class="split" style="align-items:end;margin-bottom:34px">
+    <div><span class="lbl" style="margin-bottom:12px">Layered curtains</span>
+      <h2 class="h-lg" style="margin-bottom:14px;max-width:26ch">A sheer for the day, a drape for the night — on one pole.</h2>
+      <p class="lede">Five ready pairings from the library, each a drape and a sheer that already sit well together. Pick one, or tell us your two cloths and we will quote them as a pair.</p></div>
+    <p class="lede" style="margin:0"><a class="ulink" href="layered-curtains.html">See all five pairings</a></p>
+  </div>
+  <div class="grid g3" style="grid-template-columns:repeat(3,minmax(0,1fr))"><figure class="card"><a href="layered-curtains.html"><img src="img/pair-oak-onyx.jpg" alt="Oak drapery layered with Onyx sheer on one pole" loading="lazy" decoding="async" width="600" height="804"></a><figcaption><span class="cap-t">OAK + ONYX</span></figcaption></figure><figure class="card"><a href="layered-curtains.html"><img src="img/pair-beech-tor.jpg" alt="Beech drapery layered with Tor sheer on one pole" loading="lazy" decoding="async" width="600" height="804"></a><figcaption><span class="cap-t">BEECH + TOR</span></figcaption></figure><figure class="card"><a href="layered-curtains.html"><img src="img/pair-craft-jok.jpg" alt="Craft drapery layered with Jok sheer on one pole" loading="lazy" decoding="async" width="600" height="804"></a><figcaption><span class="cap-t">CRAFT + JOK</span></figcaption></figure></div>
+  <div class="btn-row" style="margin-top:28px"><a class="btn" href="layered-curtains.html">Explore the pairings</a><a class="ulink" href="contact.html?mesaj=I%27d%20like%20to%20pair%20a%20drapery%20and%20a%20sheer%20for%20my%20window.">Ask for a quote on two cloths</a></div>
+ </div>
+</section>
+
