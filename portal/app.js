@@ -72,6 +72,8 @@ async function showOrders(){VIEW="orders";setNav("orders");ORDER=null;const v=$(
   $("#newO").onclick=async()=>{try{const b={};if(house()){b.user_id=+$("#newFor").value;if(!b.user_id)return toast(ERR.client)}const r=await api("orders.create",b);location.hash="#o"+r.order.id}catch(e){toast(e.message)}}}
 
 /* ================= clients (house) ================= */
+const PORTAL=location.origin+location.pathname;
+const invText=u=>`Hello ${(u.name||"").split(" ")[0]||"there"}, your Curtainia trade account is open. Sign in at ${PORTAL} with ${u.email} — we send a one-time code, no password needed. You can place orders, see our quotations and approve them there.`;
 async function showClients(){VIEW="clients";setNav("clients");const v=$("#view");v.innerHTML=`<p class="small">Loading…</p>`;
   let us;try{us=(await api("users.list")).users}catch(e){v.innerHTML=`<p class="err">${esc(e.message)}</p>`;return}
   v.innerHTML=`<div class="ohead"><h1>Trade clients</h1></div>
@@ -82,12 +84,13 @@ async function showClients(){VIEW="clients";setNav("clients");const v=$("#view")
    <div class="s2"><label class="chk"><input type="checkbox" id="c_inv" checked> Email the client a welcome message with the sign-in link</label></div>
    <div class="s2" style="display:flex;gap:10px;justify-content:flex-end;align-items:end"><button class="btn ghost hide" id="c_new">Cancel</button><button class="btn" id="c_save">Save client</button></div></div></div>
   <div class="panel"><table class="list stack"><thead><tr><th>Company</th><th>Contact</th><th>Email</th><th>WhatsApp</th><th class="r">Orders</th><th></th></tr></thead><tbody>
-  ${us.filter(u=>u.role==="client").map(u=>`<tr><td data-l="Company"><b>${esc(u.company||"—")}</b>${+u.active?"":' <span class="pill">inactive</span>'}</td><td data-l="Contact">${esc(u.name||"")}</td><td data-l="Email">${esc(u.email)}</td><td data-l="WhatsApp">${esc(u.wa||"")}</td><td data-l="Orders" class="r">${u.orders}</td><td class="r"><button class="lnk" data-edit='${esc(JSON.stringify(u))}'>Edit</button></td></tr>`).join("")||'<tr><td colspan="6">No clients yet.</td></tr>'}</tbody></table></div>`;
+  ${us.filter(u=>u.role==="client").map(u=>`<tr><td data-l="Company"><b>${esc(u.company||"—")}</b>${+u.active?"":' <span class="pill">inactive</span>'}</td><td data-l="Contact">${esc(u.name||"")}</td><td data-l="Email">${esc(u.email)}</td><td data-l="WhatsApp">${esc(u.wa||"")}</td><td data-l="Orders" class="r">${u.orders}</td><td class="r" style="white-space:nowrap">${u.wa?`<a class="lnk" href="${esc(waURL(u.wa,invText(u)))}" target="_blank" rel="noopener">WhatsApp invite</a> · `:""}<button class="lnk" data-edit='${esc(JSON.stringify(u))}'>Edit</button></td></tr>`).join("")||'<tr><td colspan="6">No clients yet.</td></tr>'}</tbody></table></div>`;
   const reset=()=>{["#c_id","#c_em","#c_co","#c_nm","#c_wa"].forEach(s=>$(s).value="");$("#c_act").checked=true;$("#c_inv").checked=true;$("#c_inv").parentElement.classList.remove("hide");$("#c_new").classList.add("hide");$("#cfT").textContent="Open a trade account"};
   v.querySelector("tbody").addEventListener("click",e=>{const d=e.target.dataset.edit;if(!d)return;const u=JSON.parse(d);$("#c_id").value=u.id;$("#c_em").value=u.email;$("#c_co").value=u.company||"";$("#c_nm").value=u.name||"";$("#c_wa").value=u.wa||"";$("#c_act").checked=!!+u.active;$("#c_inv").parentElement.classList.add("hide");$("#c_new").classList.remove("hide");$("#cfT").textContent="Edit "+(u.company||u.email);window.scrollTo(0,0)});
   $("#c_new").onclick=reset;
   $("#c_save").onclick=async()=>{const b={id:+$("#c_id").value||0,email:$("#c_em").value.trim(),company:$("#c_co").value,name:$("#c_nm").value,wa:$("#c_wa").value,active:$("#c_act").checked,invite:!$("#c_id").value&&$("#c_inv").checked};
-    try{await api("users.save",b);toast(b.id?"Client updated.":"Client account opened"+(b.invite?" — welcome email sent.":"."));showClients()}catch(e){toast(e.message)}}}
+    try{await api("users.save",b);toast(b.id?"Client updated.":"Client account opened"+(b.invite?" — welcome email sent.":"."),5000);await showClients();
+     if(!b.id&&b.wa){const w=waURL(b.wa,invText(b));if(w)$("#view").insertAdjacentHTML("afterbegin",`<div class="bar" style="margin:0 0 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><span>${esc(b.company||b.email)} is ready. Send the invitation on WhatsApp too?</span><a class="btn" href="${esc(w)}" target="_blank" rel="noopener">Open WhatsApp</a></div>`)}}catch(e){toast(e.message)}}}
 
 /* ================= order ================= */
 const sym=()=>({USD:"$",GBP:"£",EUR:"€"})[D.h.cur]||"";
@@ -214,7 +217,7 @@ function meta(){const st=ORDER.status;
  $("#trkBox").classList.toggle("hide",!(house()&&st===5)&&st!==6);$("#trk").value=D.trk||"";$("#trk").disabled=!(house()&&st===5);
  const a=[];
  if(!house()){if(st===0)a.push(["submit","Submit for pricing"]);if(st===2)a.push(["approve","Approve & sign order"]);if(st===3)a.push(["paidc","I've made the payment"])}
- else{if(st===1)a.push(["quote","Prepare & send quotation"]);if(st===3)a.push(["paid","Payment received"]);if(st===4)a.push(["prod","Start production"]);if(st===5)a.push(["ship","Mark as shipped"]);if(st===1||st===2)a.push(["back","Return to draft"]);if(st>=2&&waLink())a.push(["wa","Send WhatsApp"])}
+ else{if(st===1)a.push(["quote","Prepare & send quotation"]);if(st===3)a.push(["paid","Payment received"]);if(st===4)a.push(["prod","Start production"]);if(st===5)a.push(["ship","Mark as shipped"]);if(st===1||st===2)a.push(["back","Return to draft"]);if(waLink())a.push(["wa","WhatsApp the client"])}
  $("#acts").innerHTML=a.map(([k,t],i)=>k==="wa"?`<a class="btn ghost" href="${esc(waLink())}" target="_blank" rel="noopener">${t}</a>`:`<button class="btn ${i?"ghost":""}" data-a="${k}">${t}</button>`).join("")||`<span class="small">Nothing to do on your side right now — waiting for ${house()?"the client":"Curtainia"}.</span>`;
  const pp=$("#payPanel");pp.classList.toggle("hide",!ORDER.pay);
  if(ORDER.pay){const s=sums();$("#payGrid").innerHTML=`<div><span>Amount due</span><b>${s.priced?money(s.grand):"—"} ${esc(D.h.cur)}</b></div><div><span>Reference</span><b>${esc(ORDER.no)}</b></div><div><span>Terms</span><b>100% in advance</b></div>`+ORDER.pay.map(([k,v,n])=>`<div class="${k==="Bank"?"pw":""}"><span>${esc(k)}${n?" · "+esc(n):""}</span><b>${esc(v)}</b></div>`).join("");
@@ -223,11 +226,15 @@ function meta(){const st=ORDER.status;
  $("#saved").textContent=ORDER.updated?"Saved "+fmtT(ORDER.updated):""}
 
 function waText(){const s=sums(),first=(D.h.client||"").split(" ")[0]||"there",link=location.origin+location.pathname+"#o"+ORDER.id,q=ORDER.no.replace("CT","Q"),st=ORDER.status;
+ if(st===0)return`Hello ${first}, your Curtainia order ${ORDER.no} is open in our trade portal. Add one ticket per window and press “Submit for pricing” when ready: ${link}`;
+ if(st===1)return`Hello ${first}, thank you — we have received order ${ORDER.no}${D.h.proj?" for "+D.h.proj:""}. We will send your quotation shortly: ${link}`;
  if(st===2)return`Hello ${first}, your Curtainia quotation ${q} for ${D.h.proj||"your project"} is ready: ${money(s.grand)} (${D.h.terms}). Review and approve it here: ${link}`;
  if(st===3)return`Hello ${first}, thank you for approving ${ORDER.no}. Amount due ${money(s.grand)} ${D.h.cur}, 100% in advance, reference ${ORDER.no}. Bank details: ${link}`;
  if(st===4||st===5)return`Hello ${first}, we have received your payment for ${ORDER.no} — planned dispatch ${nice(ORDER.ship_by)}. ${link}`;
  return`Hello ${first}, your Curtainia order ${ORDER.no} has shipped: ${D.trk}. ${link}`}
-function waLink(){const d=String(D.h.wa||ORDER.client.wa||"").replace(/\D/g,"");return d&&D.h.notify!=="Email only"?`https://wa.me/${d}?text=${encodeURIComponent(waText())}`:""}
+const isPhone=()=>/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+function waURL(num,text){const d=String(num||"").replace(/\D/g,"");if(!d)return"";const t=encodeURIComponent(text);return isPhone()?`https://wa.me/${d}?text=${t}`:`https://web.whatsapp.com/send?phone=${d}&text=${t}`}
+function waLink(){return waURL(D.h.wa||ORDER.client.wa,waText())}
 
 /* ----- saving ----- */
 let saveT=null,saving=false,again=false;
