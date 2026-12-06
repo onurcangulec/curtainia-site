@@ -6,6 +6,8 @@ const RINGS=[["Polished Gold","polished-gold.jpg"],["Matte Gold","matte-gold.jpg
 const HEADS=["Grommet","Rod pocket","Tab top","Pencil pleat","Double pinch pleat","Triple pinch pleat","Box pleat","Ripple fold"];
 const FULL=["1.5×","2×","2.5×","3×"];
 const STEPS=["Draft","Submitted","Quoted","Approved","Paid","In production","Shipped"];
+const EU=[["AT","Austria"],["BE","Belgium"],["BG","Bulgaria"],["HR","Croatia"],["CY","Cyprus"],["CZ","Czechia"],["DK","Denmark"],["EE","Estonia"],["FI","Finland"],["FR","France"],["DE","Germany"],["GR","Greece"],["HU","Hungary"],["IE","Ireland"],["IT","Italy"],["LV","Latvia"],["LT","Lithuania"],["LU","Luxembourg"],["MT","Malta"],["NL","Netherlands"],["PL","Poland"],["PT","Portugal"],["RO","Romania"],["SK","Slovakia"],["SI","Slovenia"],["ES","Spain"],["SE","Sweden"]];
+const COUNTRIES=[["US","United States"],["GB","United Kingdom"],...EU,["OTHER","Other country"]];
 const LOCK_H=12;
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -18,7 +20,7 @@ const nice=s=>{if(!s)return"—";const [y,m,d]=String(s).split("-").map(Number);
 const fab=n=>FAB.find(f=>f[0]===String(n||"").trim().toUpperCase());
 const rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(4)),b=>b.toString(16).padStart(2,"0")).join("");
 const toast=(m,ms=3200)=>{const t=$("#toast");t.textContent=m;t.classList.remove("hide");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.add("hide"),ms)};
-const ERR={auth:"Please sign in again.",rate:"Too many attempts — please wait a few minutes.",code_wrong:"That code is not right.",code_expired:"That code has expired — send a new one.",locked:"This order is locked — the 12-hour change window has closed.",incomplete:"Every ticket needs a fabric, a width and a drop.",no_lines:"Add at least one window.",unpriced:"Add a unit price to every ticket and the shipping cost.",sign:"Tick the approval box and type your full name.",tracking:"Add the carrier and tracking number.",not_allowed:"That step is not available right now.",exists:"A client with this email already exists.",email:"Please enter a valid email address.",client:"Choose a client first."};
+const ERR={auth:"Please sign in again.",rate:"Too many attempts — please wait a few minutes.",code_wrong:"That code is not right.",code_expired:"That code has expired — send a new one.",locked:"This order is locked — the 12-hour change window has closed.",incomplete:"Every ticket needs a fabric, a width and a drop.",no_lines:"Add at least one window.",unpriced:"Add a unit price to every ticket and the shipping cost.",sign:"Tick the approval box and type your full name.",tracking:"Add the carrier and tracking number.",not_allowed:"That step is not available right now.",exists:"A user with this email already exists.",email:"Please enter a valid email address.",client:"Choose a client first.",cancelled:"This order is cancelled.",reason:"Please give a short reason.",file_big:"That file is larger than 10 MB.",file_type:"Only photos (JPG, PNG, WEBP, HEIC) and PDF files can be uploaded.",file_count:"This order already has the maximum number of files.",file_missing:"Choose a file first.",self:"You cannot remove your own Curtainia access.",tg_token:"That bot token was not accepted by Telegram — copy it again from BotFather.",tg_no_chat:"No message found — open your bot in Telegram, press Start, send any message, then try again."};
 
 let TOK=null,USER=null,ORDER=null,D=null,VIEW="orders";
 try{TOK=localStorage.getItem("ct-token")}catch(e){}
@@ -50,13 +52,20 @@ function signOut(expired){if(TOK&&!expired)api("auth.logout").catch(()=>{});TOK=
   $("#app").classList.add("hide");$("#login").classList.remove("hide");$("#back").click();if(expired)$("#emErr").textContent=ERR.auth}
 $("#out").onclick=()=>signOut(false);
 function enter(){$("#login").classList.add("hide");$("#app").classList.remove("hide");$("#who").textContent=USER.email;
-  document.querySelectorAll(".house-only").forEach(x=>x.classList.toggle("hide",!house()));route()}
+  document.querySelectorAll(".house-only").forEach(x=>x.classList.toggle("hide",!house()));
+  if(!USER.terms_ok){$("#terms").classList.remove("hide");$("#tAgree").checked=false;$("#tGo").disabled=true}route()}
+$("#tAgree").onchange=e=>{$("#tGo").disabled=!e.target.checked};
+$("#tGo").onclick=async()=>{try{const r=await api("terms.accept");USER=r.user;$("#terms").classList.add("hide")}catch(e){toast(e.message)}};
+$("#tOut").onclick=()=>{$("#terms").classList.add("hide");signOut(false)};
 async function boot(){if(!TOK)return;try{const r=await api("me");USER=r.user;enter()}catch(e){}}
 
 /* ================= routing ================= */
-function route(){const h=location.hash;if(/^#o\d+$/.test(h))openOrder(+h.slice(2));else if(h==="#clients"&&house())showClients();else showOrders()}
+function route(){const h=location.hash;if(/^#o\d+$/.test(h))openOrder(+h.slice(2));else if(h==="#clients"&&house())showClients();else if(h==="#settings"&&house())showSettings();else showOrders()}
+let docsP=null;
+const docs=()=>docsP||(docsP=new Promise((ok,no)=>{const s=document.createElement("script");s.src="docs.js?v=2";s.onload=()=>ok(window.CTDocs);s.onerror=()=>{docsP=null;no(new Error("Could not load the export tools — check your connection."))};document.head.appendChild(s)}));
+async function busy(btn,fn){const t=btn.textContent;btn.disabled=true;btn.textContent="Preparing…";try{await fn()}catch(e){toast(e.message||"Could not create the file.",5000)}finally{btn.disabled=false;btn.textContent=t}}
 window.addEventListener("hashchange",()=>{if(USER)route()});
-$("#nav").addEventListener("click",e=>{const v=e.target.dataset.v;if(!v)return;location.hash=v==="orders"?"#orders":"#clients"});
+$("#nav").addEventListener("click",e=>{const v=e.target.dataset.v;if(!v)return;location.hash="#"+v});
 const setNav=v=>document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
 
 /* ================= order list ================= */
@@ -64,11 +73,15 @@ async function showOrders(){VIEW="orders";setNav("orders");ORDER=null;const v=$(
   let r,cl=[];try{r=await api("orders.list");if(house())cl=(await api("users.list")).users.filter(u=>u.role==="client"&&+u.active)}catch(e){v.innerHTML=`<p class="err">${esc(e.message)}</p>`;return}
   v.innerHTML=`<div class="ohead"><div><div class="no">${esc(USER.company||"")}</div><h1>${house()?"All trade orders":"Your orders"}</h1></div>
    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">${house()?`<div style="min-width:220px"><label for="newFor">New order for</label><select id="newFor"><option value="">Choose a client…</option>${cl.map(u=>`<option value="${u.id}">${esc(u.company||u.email)} — ${esc(u.name||"")}</option>`).join("")}</select></div>`:""}<button class="btn" id="newO">+ New order</button></div></div>
+   ${r.orders.length?`<div style="display:flex;gap:10px;flex-wrap:wrap;margin:-6px 0 14px"><button class="btn ghost" id="xAll">Download Excel</button><button class="btn ghost" id="pAll">Download PDF</button><span class="small" style="align-self:center">${r.orders.length} order${r.orders.length>1?"s":""}</span></div>`:""}
    <div class="panel">${r.orders.length?`<table class="list stack"><thead><tr><th>Order</th>${house()?"<th>Client</th>":""}<th>Project</th><th>Windows</th><th>Status</th><th class="r">Total</th><th class="r">Updated</th></tr></thead><tbody>
-   ${r.orders.map(o=>`<tr data-id="${o.id}" tabindex="0"><td data-l="Order"><b>${esc(o.no)}</b></td>${house()?`<td data-l="Client">${esc(o.company||"")}<br><span class="small">${esc(o.name||"")}</span></td>`:""}<td data-l="Project">${esc(o.proj||"—")}</td><td data-l="Windows">${o.lines}</td><td data-l="Status"><span class="pill s${o.status}">${STEPS[o.status]}</span></td><td data-l="Total" class="r">${esc(o.total||"—")}</td><td data-l="Updated" class="r small">${fmtT(o.updated)}</td></tr>`).join("")}</tbody></table>`
+   ${r.orders.map(o=>`<tr data-id="${o.id}" tabindex="0"><td data-l="Order"><b>${esc(o.no)}</b></td>${house()?`<td data-l="Client">${esc(o.company||"")}<br><span class="small">${esc(o.name||"")}</span></td>`:""}<td data-l="Project">${esc(o.proj||"—")}</td><td data-l="Windows">${o.lines}</td><td data-l="Status">${o.cancelled?'<span class="pill sx">Cancelled</span>':`<span class="pill s${o.status}">${STEPS[o.status]}</span>`}</td><td data-l="Total" class="r">${esc(o.total||"—")}</td><td data-l="Updated" class="r small">${fmtT(o.updated)}</td></tr>`).join("")}</tbody></table>`
    :`<p>No orders yet. ${house()?"Open one for a client above.":"Start with “New order” — add one ticket per window, then submit it for pricing."}</p>`}</div>`;
   v.querySelector("tbody")?.addEventListener("click",e=>{const tr=e.target.closest("tr[data-id]");if(tr)location.hash="#o"+tr.dataset.id});
   v.querySelector("tbody")?.addEventListener("keydown",e=>{if(e.key==="Enter"){const tr=e.target.closest("tr[data-id]");if(tr)location.hash="#o"+tr.dataset.id}});
+  const who=house()?"all":(USER.company||"mine").replace(/\W+/g,"_");
+  if($("#xAll"))$("#xAll").onclick=e=>busy(e.target,async()=>{const[D2,full]=await Promise.all([docs(),api("orders.list",{full:true})]);D2.listXlsx(full.orders,who)});
+  if($("#pAll"))$("#pAll").onclick=e=>busy(e.target,async()=>{const D2=await docs();await D2.listPDF(r.orders,who)});
   $("#newO").onclick=async()=>{try{const b={};if(house()){b.user_id=+$("#newFor").value;if(!b.user_id)return toast(ERR.client)}const r=await api("orders.create",b);location.hash="#o"+r.order.id}catch(e){toast(e.message)}}}
 
 /* ================= clients (house) ================= */
@@ -80,17 +93,20 @@ async function showClients(){VIEW="clients";setNav("clients");const v=$("#view")
   <div class="panel"><h2 style="margin-bottom:14px" id="cfT">Open a trade account</h2>
    <div class="grid" id="cf"><input type="hidden" id="c_id"><div class="s2"><label for="c_em">Email (sign-in address)</label><input id="c_em" type="email"></div><div class="s2"><label for="c_co">Company / studio</label><input id="c_co"></div>
    <div class="s2"><label for="c_nm">Contact name</label><input id="c_nm"></div><div><label for="c_wa">WhatsApp</label><input id="c_wa" type="tel"></div>
+   <div><label for="c_role">Access</label><select id="c_role"><option value="client">Trade client</option><option value="house">Curtainia team</option></select></div>
+   <div class="s2" id="c_sameBox"><label for="c_same">Same company as <span style="font-weight:400">(shares orders)</span></label><select id="c_same"><option value="">— new company —</option>${us.filter(u=>u.role==="client").map(u=>`<option value="${u.id}">${esc(u.company||u.email)} — ${esc(u.name||u.email)}</option>`).join("")}</select></div>
    <div><label>&nbsp;</label><label class="chk"><input type="checkbox" id="c_act" checked> Active</label></div>
    <div class="s2"><label class="chk"><input type="checkbox" id="c_inv" checked> Email the client a welcome message with the sign-in link</label></div>
    <div class="s2" style="display:flex;gap:10px;justify-content:flex-end;align-items:end"><button class="btn ghost hide" id="c_new">Cancel</button><button class="btn" id="c_save">Save client</button></div></div></div>
   <div class="panel"><table class="list stack"><thead><tr><th>Company</th><th>Contact</th><th>Email</th><th>WhatsApp</th><th class="r">Orders</th><th></th></tr></thead><tbody>
-  ${us.filter(u=>u.role==="client").map(u=>`<tr><td data-l="Company"><b>${esc(u.company||"—")}</b>${+u.active?"":' <span class="pill">inactive</span>'}</td><td data-l="Contact">${esc(u.name||"")}</td><td data-l="Email">${esc(u.email)}</td><td data-l="WhatsApp">${esc(u.wa||"")}</td><td data-l="Orders" class="r">${u.orders}</td><td class="r" style="white-space:nowrap">${u.wa?`<a class="lnk" href="${esc(waURL(u.wa,invText(u)))}" target="_blank" rel="noopener">WhatsApp invite</a> · `:""}<button class="lnk" data-edit='${esc(JSON.stringify(u))}'>Edit</button></td></tr>`).join("")||'<tr><td colspan="6">No clients yet.</td></tr>'}</tbody></table></div>`;
-  const reset=()=>{["#c_id","#c_em","#c_co","#c_nm","#c_wa"].forEach(s=>$(s).value="");$("#c_act").checked=true;$("#c_inv").checked=true;$("#c_inv").parentElement.classList.remove("hide");$("#c_new").classList.add("hide");$("#cfT").textContent="Open a trade account"};
-  v.querySelector("tbody").addEventListener("click",e=>{const d=e.target.dataset.edit;if(!d)return;const u=JSON.parse(d);$("#c_id").value=u.id;$("#c_em").value=u.email;$("#c_co").value=u.company||"";$("#c_nm").value=u.name||"";$("#c_wa").value=u.wa||"";$("#c_act").checked=!!+u.active;$("#c_inv").parentElement.classList.add("hide");$("#c_new").classList.remove("hide");$("#cfT").textContent="Edit "+(u.company||u.email);window.scrollTo(0,0)});
+  ${us.slice().sort((a,b)=>(a.role===b.role?0:a.role==="house"?1:-1)||String(a.company||"").localeCompare(String(b.company||""))).map(u=>`<tr><td data-l="Company"><b>${esc(u.company||"—")}</b>${u.role==="house"?' <span class="pill">Curtainia team</span>':""}${+u.active?"":' <span class="pill">inactive</span>'}${u.role==="client"&&us.filter(x=>x.org===u.org).length>1?' <span class="pill">team</span>':""}${u.accepted?"":' <span class="small">· not signed in yet</span>'}</td><td data-l="Contact">${esc(u.name||"")}</td><td data-l="Email">${esc(u.email)}</td><td data-l="WhatsApp">${esc(u.wa||"")}</td><td data-l="Orders" class="r">${u.orders}</td><td class="r" style="white-space:nowrap">${u.wa&&u.role==="client"?`<a class="lnk" href="${esc(waURL(u.wa,invText(u)))}" target="_blank" rel="noopener">WhatsApp invite</a> · `:""}<button class="lnk" data-edit='${esc(JSON.stringify(u))}'>Edit</button></td></tr>`).join("")||'<tr><td colspan="6">No clients yet.</td></tr>'}</tbody></table></div>`;
+  const roleUI=()=>{$("#c_sameBox").classList.toggle("hide",$("#c_role").value!=="client"||!!$("#c_id").value)};$("#c_role").onchange=roleUI;
+  const reset=()=>{["#c_id","#c_em","#c_co","#c_nm","#c_wa","#c_same"].forEach(s=>$(s).value="");$("#c_role").value="client";$("#c_act").checked=true;$("#c_inv").checked=true;$("#c_inv").parentElement.classList.remove("hide");$("#c_new").classList.add("hide");$("#cfT").textContent="Open a trade account";roleUI()};
+  v.querySelector("tbody").addEventListener("click",e=>{const d=e.target.dataset.edit;if(!d)return;const u=JSON.parse(d);$("#c_id").value=u.id;$("#c_em").value=u.email;$("#c_co").value=u.company||"";$("#c_nm").value=u.name||"";$("#c_wa").value=u.wa||"";$("#c_act").checked=!!+u.active;$("#c_role").value=u.role;$("#c_inv").parentElement.classList.add("hide");roleUI();$("#c_new").classList.remove("hide");$("#cfT").textContent="Edit "+(u.company||u.email);window.scrollTo(0,0)});
   $("#c_new").onclick=reset;
-  $("#c_save").onclick=async()=>{const b={id:+$("#c_id").value||0,email:$("#c_em").value.trim(),company:$("#c_co").value,name:$("#c_nm").value,wa:$("#c_wa").value,active:$("#c_act").checked,invite:!$("#c_id").value&&$("#c_inv").checked};
+  $("#c_save").onclick=async()=>{const b={id:+$("#c_id").value||0,email:$("#c_em").value.trim(),company:$("#c_co").value,name:$("#c_nm").value,wa:$("#c_wa").value,active:$("#c_act").checked,role:$("#c_role").value,same_as:+$("#c_same").value||0,invite:!$("#c_id").value&&$("#c_inv").checked};
     try{await api("users.save",b);toast(b.id?"Client updated.":"Client account opened"+(b.invite?" — welcome email sent.":"."),5000);await showClients();
-     if(!b.id&&b.wa){const w=waURL(b.wa,invText(b));if(w)$("#view").insertAdjacentHTML("afterbegin",`<div class="bar" style="margin:0 0 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><span>${esc(b.company||b.email)} is ready. Send the invitation on WhatsApp too?</span><a class="btn" href="${esc(w)}" target="_blank" rel="noopener">Open WhatsApp</a></div>`)}}catch(e){toast(e.message)}}}
+     if(!b.id&&b.wa&&b.role==="client"){const w=waURL(b.wa,invText(b));if(w)$("#view").insertAdjacentHTML("afterbegin",`<div class="bar" style="margin:0 0 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><span>${esc(b.company||b.email)} is ready. Send the invitation on WhatsApp too?</span><a class="btn" href="${esc(w)}" target="_blank" rel="noopener">Open WhatsApp</a></div>`)}}catch(e){toast(e.message)}}}
 
 /* ================= order ================= */
 const sym=()=>({USD:"$",GBP:"£",EUR:"€"})[D.h.cur]||"";
@@ -106,8 +122,10 @@ function setOrder(o,full){ORDER=o;if(full||!D||D._id!==o.id){D=JSON.parse(JSON.s
 
 function shell(){$("#view").innerHTML=`
  <p style="margin:0 0 14px"><a class="lnk" href="#orders">← All orders</a></p>
+ <div class="bar hide" id="cxBar"></div>
  <div class="ohead"><div><div class="no">${esc(ORDER.no)}</div><h1>Trade order</h1>${house()?`<p class="small" style="margin-top:6px">${esc(ORDER.client.company||"")} · ${esc(ORDER.client.name||"")} · ${esc(ORDER.client.email)}</p>`:""}</div>
   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="small" id="saved"></span><button class="btn ghost hide" id="viewQ">View quotation</button></div></div>
+ <div class="dl" id="dl"><span class="small">Download:</span><button class="lnk" data-dl="opdf">Order PDF</button><button class="lnk" data-dl="oxls">Order Excel</button><button class="lnk hide" data-dl="qpdf">Quotation PDF</button><button class="lnk hide" data-dl="ipdf">Invoice PDF</button></div>
  <ol class="steps" id="steps"></ol><div class="bar hide" id="lockBar"></div>
  <div class="panel"><div class="ph"><h2>Order details</h2><span class="small" id="hEd"></span></div>
   <div class="grid" id="hdr">
@@ -123,6 +141,7 @@ function shell(){$("#view").innerHTML=`
    <div><label for="h_vat">Company tax / VAT no.</label><input id="h_vat" data-h="vat" placeholder="Optional"></div>
    <div class="s2"><label for="h_addr">Delivery address</label><textarea id="h_addr" data-h="addr" rows="2" autocomplete="street-address"></textarea></div>
    <div class="s2"><label for="h_bill">Billing address <span style="font-weight:400">(if different)</span></label><textarea id="h_bill" data-h="bill" rows="2"></textarea></div>
+   <div><label for="h_country">Delivery country</label><select id="h_country" data-h="country">${COUNTRIES.map(([c,n])=>`<option value="${c}">${esc(n)}</option>`).join("")}</select></div>
    <div><label for="h_cur">Currency</label><select id="h_cur" data-h="cur"><option>USD</option><option>GBP</option><option>EUR</option></select></div>
    <div><label for="h_terms">Delivery terms</label><select id="h_terms" data-h="terms"><option value="DDP">DDP — duties paid by Curtainia</option><option value="DAP">DAP — duties paid on arrival</option></select></div>
    <div><label for="h_unit">Measurements in</label><select id="h_unit" data-h="unit"><option value="cm">Centimetres</option><option value="in">Inches</option></select></div>
@@ -132,6 +151,11 @@ function shell(){$("#view").innerHTML=`
  <datalist id="fl">${FAB.map(f=>`<option value="${esc(f[0])}">${f[1]} · ${f[2]} cm wide</option>`).join("")}</datalist>
  <div id="lines"></div>
  <div style="display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 18px"><button class="btn ghost" id="add">+ Add a window</button><button class="btn ghost" id="sample" aria-expanded="false">Order sample hangers</button></div>
+ <div class="panel" id="filesP"><div class="ph"><h2>Files</h2><span class="small">Window photos, drawings and payment receipts · JPG, PNG, HEIC or PDF, up to 10 MB</span></div>
+  <ul class="files" id="fileList"></ul>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:12px" id="upBox"><div style="min-width:180px"><label for="upKind">Type</label><select id="upKind"><option value="photo">Window photo</option><option value="drawing">Drawing / plan</option><option value="receipt">Payment receipt</option><option value="other">Other</option></select></div>
+   <div style="flex:1 1 220px"><label for="upFile">Choose files</label><input id="upFile" type="file" accept="image/*,.heic,.pdf,application/pdf" multiple></div><button class="btn ghost" id="upGo">Upload</button></div>
+  <p class="small" id="upMsg" style="min-height:20px;margin-top:6px"></p></div>
  <div class="panel hide" id="smp"><div class="ph"><h2>Sample hangers</h2><span class="small">$${ORDER.sample_price} per hanger + shipping · we reply with the shipping cost</span></div>
   <div id="smpList"></div>
   <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:12px"><div style="flex:1 1 220px"><label for="smpF">Add a fabric</label><input id="smpF" list="fl" placeholder="Start typing…"></div><button class="btn ghost" id="smpAdd">Add</button></div>
@@ -142,10 +166,13 @@ function shell(){$("#view").innerHTML=`
    <label class="chk"><input type="checkbox" id="ok"> I have checked every width, drop and measurement type above and approve this order.</label>
    <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:14px"><div><label for="sig">Approved by (full name)</label><input id="sig" autocomplete="name"></div><div><label for="sigd">Date</label><input id="sigd" type="date"></div></div>
    <div id="trkBox" class="hide" style="margin-top:14px"><label for="trk">Carrier and tracking number</label><input id="trk" placeholder="UPS 1Z…"></div>
-   <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:18px" id="acts"></div><p class="small" id="actMsg" style="margin-top:10px;min-height:20px"></p></div>
+   <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:18px" id="acts"></div><p class="small" id="actMsg" style="margin-top:10px;min-height:20px"></p>
+   <div id="cxBox" class="hide" style="border-top:1px dashed var(--line);padding-top:12px;margin-top:6px"><label for="cxReason">Reason for cancelling</label><input id="cxReason" placeholder="e.g. project postponed"><div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap"><button class="btn" id="cxGo" style="background:var(--warn);border-color:var(--warn)">Cancel this order</button><button class="btn ghost" id="cxNo">Keep the order</button></div></div>
+   <p style="margin-top:8px"><button class="lnk hide" id="cxOpen">Cancel order…</button></p></div>
   <div class="panel"><h2 style="margin-bottom:8px">Order total</h2>
    <div class="rows"><div><span>Curtains (<span id="cnt">0</span> pieces)</span><span id="sub">—</span></div>
     <div><span>Shipping <span id="shipLbl" class="small"></span></span><span><input id="ship" inputmode="decimal" aria-label="Shipping"></span></div>
+    <div class="sugg hide" id="shipSug"></div>
     <div><span>Discount</span><span><input id="disc" inputmode="decimal" aria-label="Discount"></span></div>
     <div class="grand"><span>Total</span><span id="grand">—</span></div></div>
    <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px">
@@ -185,7 +212,7 @@ function ticket(L,i){const dis=canEdit()?"":"disabled";const pdis=house()&&canEd
   <div class="c6"><label>Special note</label><textarea data-k="note" rows="2" placeholder="Hem allowance, pattern placement, stacking space, photo links…" ${dis}>${esc(L.note)}</textarea><div class="hint" data-o="est"></div></div>
  </div>
  <div class="pr"><div><label>Unit price (${esc(D.h.cur)})</label><input data-k="price" inputmode="decimal" value="${esc(L.price)}" ${pdis} placeholder="${house()?"Enter price":"Set by Curtainia"}"></div>
-  <div><label>Line total</label><div class="tot" data-o="tot">—</div></div><div class="small">${house()?`Per ${L.panels==="Pair"?"pair":"panel"}, incl. accessories`:"Prices are added by Curtainia"}</div></div></article>`}
+  <div><label>Line total</label><div class="tot" data-o="tot">—</div></div><div class="small">${house()?`Per ${L.panels==="Pair"?"pair":"panel"}, incl. accessories`:"Prices are added by Curtainia"}</div>${house()?`<div class="sugg" data-o="sug"></div>`:""}</div></article>`}
 
 function lineCalc(i){const L=D.lines[i],el=document.querySelector(`.tk[data-i="${i}"]`);if(!el)return{m:0,t:0};const f=fab(L.fabric),o=k=>el.querySelector(`[data-o="${k}"]`);
  o("fab").textContent=f?`${f[1]} · ${f[2]} cm wide`:(L.fabric?"Not in our list — we'll confirm":"");o("fab").className="hint"+(L.fabric&&!f?" bad":"");
@@ -193,9 +220,11 @@ function lineCalc(i){const L=D.lines[i],el=document.querySelector(`.tk[data-i="$
  if(f&&h>max){o("drop").textContent=`Too long — max ${mx} for this fabric`;o("drop").className="hint bad"}else{o("drop").textContent=f&&h?`OK · max ${mx}`:"";o("drop").className="hint"}
  o("ringBox").classList.toggle("hide",L.head!=="Grommet");
  const w=toCm(L.w),m=w?((w/100)*num(L.full)+0.2*(L.panels==="Pair"?2:1))*Math.max(0,num(L.qty)):0;o("est").textContent=m?`Fabric estimate ≈ ${m.toFixed(1)} m`:"";
- const t=num(L.price)*Math.max(0,num(L.qty));o("tot").textContent=L.price!==""?money(t):"—";return{m,t}}
+ const t=num(L.price)*Math.max(0,num(L.qty));o("tot").textContent=L.price!==""?money(t):"—";
+ const sg=o("sug");if(sg){const p=suggestLine(L);sg.innerHTML=p?`Suggested <b>${money(p.unit)}</b>${p.fx?"":" (USD)"} <button class="lnk" data-use="${p.unit.toFixed(2)}">Use</button><br><span>${esc(p.how)}</span>`:(PRICING?"No cost data for this fabric":"")}
+ return{m,t}}
 const sums=()=>{let sub=0,m=0,c=0;D.lines.forEach((L,i)=>{const r=lineCalc(i);sub+=r.t;m+=r.m;c+=pcs(L)});return{sub,m,c,priced:D.lines.length>0&&D.lines.every(L=>L.price!==""),grand:sub+num(D.ship)-num(D.disc)}};
-function totals(){const s=sums();$("#cnt").textContent=s.c;$("#sub").textContent=s.priced?money(s.sub):"Awaiting prices";$("#grand").textContent=s.priced?money(s.grand):"—";
+function totals(){shipSuggest&&PRICING&&ORDER&&shipSuggest();const s=sums();$("#cnt").textContent=s.c;$("#sub").textContent=s.priced?money(s.sub):"Awaiting prices";$("#grand").textContent=s.priced?money(s.grand):"—";
  $("#shipLbl").textContent="("+D.h.terms+")";$("#fabEst").textContent=s.m?`Estimated fabric across the order: ≈ ${s.m.toFixed(1)} m. Final cutting is confirmed on the quotation.`:""}
 
 function render(){document.querySelectorAll("#hdr [data-h]").forEach(e=>{e.value=D.h[e.dataset.h]??"";e.disabled=!canEdit()});
@@ -223,7 +252,17 @@ function meta(){const st=ORDER.status;
  if(ORDER.pay){const s=sums();$("#payGrid").innerHTML=`<div><span>Amount due</span><b>${s.priced?money(s.grand):"—"} ${esc(D.h.cur)}</b></div><div><span>Reference</span><b>${esc(ORDER.no)}</b></div><div><span>Terms</span><b>100% in advance</b></div>`+ORDER.pay.map(([k,v,n])=>`<div class="${k==="Bank"?"pw":""}"><span>${esc(k)}${n?" · "+esc(n):""}</span><b>${esc(v)}</b></div>`).join("");
   $("#payState").textContent=st>=4?"Payment received ✓":st===3?"Awaiting payment":"Due after approval"}
  $("#log").innerHTML=ORDER.log.slice().reverse().map(l=>`<li><time>${fmtT(l.t)} · ${esc(l.who)}</time>${esc(l.msg)}</li>`).join("");
- $("#saved").textContent=ORDER.updated?"Saved "+fmtT(ORDER.updated):""}
+ $("#saved").textContent=ORDER.updated?"Saved "+fmtT(ORDER.updated):"";
+ const cx=$("#cxBar");cx.classList.toggle("hide",!ORDER.cancelled_at);
+ if(ORDER.cancelled_at)cx.innerHTML=`<b>Cancelled</b> ${fmtT(ORDER.cancelled_at)} — ${esc(ORDER.cancel_reason||"")}${house()?' <button class="lnk" id="reopen">Reopen order</button>':""}`;
+ $("#cxOpen").classList.toggle("hide",!ORDER.can_cancel);if(!ORDER.can_cancel)$("#cxBox").classList.add("hide");
+ if(ORDER.cancelled_at)$("#acts").innerHTML="";
+ document.querySelector('[data-dl="qpdf"]').classList.toggle("hide",!(st>=2||(house()&&st===1&&sums().priced)));
+ document.querySelector('[data-dl="ipdf"]').classList.toggle("hide",!ORDER.inv_no);
+ const fl=ORDER.files||[],KIND={photo:"Window photo",drawing:"Drawing",receipt:"Payment receipt",other:"File"};
+ $("#fileList").innerHTML=fl.length?fl.map(f=>`<li><button class="lnk" data-fget="${f.id}">${esc(f.name)}</button> <span class="small">${KIND[f.kind]||"File"} · ${(f.size/1048576).toFixed(1)} MB · ${esc(f.who)} · ${fmtT(f.t)}</span> ${house()||(f.who===(USER.name||USER.email)&&st<4)?`<button class="lnk" data-fdel="${f.id}" style="color:var(--muted)">remove</button>`:""}</li>`).join(""):`<li class="small">No files yet.${st===3&&!house()?" Upload your payment receipt here once you have paid.":""}</li>`;
+ $("#upBox").classList.toggle("hide",!!ORDER.cancelled_at);if(st===3&&!house())$("#upKind").value="receipt";
+ shipSuggest()}
 
 function waText(){const s=sums(),first=(D.h.client||"").split(" ")[0]||"there",link=location.origin+location.pathname+"#o"+ORDER.id,q=ORDER.no.replace("CT","Q"),st=ORDER.status;
  if(st===0)return`Hello ${first}, your Curtainia order ${ORDER.no} is open in our trade portal. Add one ticket per window and press “Submit for pricing” when ready: ${link}`;
@@ -235,6 +274,55 @@ function waText(){const s=sums(),first=(D.h.client||"").split(" ")[0]||"there",l
 const isPhone=()=>/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 function waURL(num,text){const d=String(num||"").replace(/\D/g,"");if(!d)return"";const t=encodeURIComponent(text);return isPhone()?`https://wa.me/${d}?text=${t}`:`https://web.whatsapp.com/send?phone=${d}&text=${t}`}
 function waLink(){return waURL(D.h.wa||ORDER.client.wa,waText())}
+
+/* ----- Curtainia: price and shipping suggestions (KUMAŞ MALİYET + ShipEntegra tariffs) ----- */
+let PRICING=null;
+async function loadPricing(){if(!house()||PRICING)return;try{PRICING=(await api("pricing")).pricing;if(ORDER){totals();shipSuggest()}}catch(e){}}
+const region=()=>D.h.country==="US"||D.h.country==="OTHER"||!D.h.country?"us":"eu";
+const metresOf=L=>{const w=toCm(L.w);return w?(w/100)*num(L.full)+0.2*(L.panels==="Pair"?2:1):0};
+function suggestLine(L){if(!PRICING)return null;const f=PRICING.fab[String(L.fabric||"").trim().toUpperCase()];const m=metresOf(L);if(!f||!m)return null;
+ const r=region(),pm=f[r]||f.us;return{unit:Math.round(m*pm*100)/100,fx:D.h.cur==="USD",how:`${m.toFixed(2)} m × $${pm.toFixed(2)}/m (${r==="us"?"US DDP":"EU/UK"}) · lining & accessories not included`}}
+function shipEstimate(){if(!PRICING)return null;let kg=0,miss=0;D.lines.forEach(L=>{const f=PRICING.fab[String(L.fabric||"").trim().toUpperCase()];const m=metresOf(L)*Math.max(0,num(L.qty));kg+=m*(f&&f.kgm?f.kgm:(f&&f.t==="Sheer"?0.35:0.82));if(!f)miss++});
+ if(!kg)return null;const box=PRICING.box,boxes=Math.max(1,Math.ceil(kg/box)),bill=boxes*box,c=D.h.country||"US";let freight=null,svc="",fees=0,feeTxt="";
+ if(c==="US"){const row=PRICING.us.rows.find(r=>r[0]>=bill)||PRICING.us.rows[PRICING.us.rows.length-1];const opts=row.slice(1).map((v,i)=>[v,PRICING.us.cols[i]]).filter(o=>o[0]!=null);opts.sort((a,b)=>a[0]-b[0]);if(opts.length){freight=opts[0][0];svc=opts[0][1]}fees=PRICING.ddp_us;feeTxt=`DDP fee $${fees.toFixed(2)}`}
+ else if(c==="GB"||PRICING.eu.c[c]){const T=c==="GB"?PRICING.gb:PRICING.eu,row=T.c[c],i=T.tiers.findIndex(t=>t>=bill),ix=i<0?T.tiers.length-1:i;freight=row.p[ix];svc="cheapest service";if(c!=="GB"){fees=1.5+2*1.0989;feeTxt="EU handling $3.70"}}
+ if(freight==null)return{note:"No tariff for this country — check the ShipEntegra panel."};
+ const total=Math.round((freight+fees+PRICING.order_fixed)*100)/100;
+ return{total,how:`${kg.toFixed(1)} kg → ${boxes} box${boxes>1?"es":""}, billed ${bill.toFixed(2)} kg · ${svc} $${freight.toFixed(2)}${feeTxt?" + "+feeTxt:""} + order fixed $${PRICING.order_fixed.toFixed(2)}${miss?` · ${miss} fabric(s) not in cost sheet, weight estimated`:""}`}}
+function shipSuggest(){const b=$("#shipSug");if(!b)return;if(!house()||!canEdit()||!PRICING){b.classList.add("hide");return}const e=shipEstimate();if(!e){b.classList.add("hide");return}
+ b.classList.remove("hide");b.innerHTML=e.note?esc(e.note):`<span>Suggested shipping <b>$${e.total.toFixed(2)}</b>${D.h.cur==="USD"?"":" (USD)"} <button class="lnk" id="useShip" data-v="${e.total.toFixed(2)}">Use</button></span><span class="small">${esc(e.how)} · estimate, confirm in the ShipEntegra panel</span>`}
+
+/* ----- files ----- */
+async function shrink(file){if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size<1.5e6)return file;
+ try{const bmp=await createImageBitmap(file);const k=Math.min(1,2200/Math.max(bmp.width,bmp.height));const c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+  const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.86));return blob?new File([blob],file.name.replace(/\.\w+$/,"")+".jpg",{type:"image/jpeg"}):file}catch(e){return file}}
+async function uploadFiles(){const files=[...$("#upFile").files];if(!files.length)return $("#upMsg").textContent=ERR.file_missing;const kind=$("#upKind").value;$("#upGo").disabled=true;let n=0;
+ for(const f0 of files){$("#upMsg").textContent=`Uploading ${f0.name}…`;const f=await shrink(f0);if(f.size>10*1048576){toast(`${f0.name}: ${ERR.file_big}`,5000);continue}
+  const fd=new FormData();fd.append("action","files.upload");fd.append("id",ORDER.id);fd.append("kind",kind);fd.append("file",f,f.name);
+  try{const r=await fetch(API,{method:"POST",headers:{Authorization:"Bearer "+TOK},body:fd});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(ERR[j.error]||"Upload failed ("+(j.error||r.status)+").");ORDER=j.order;n++}catch(e){toast(`${f0.name}: ${e.message}`,6000)}}
+ $("#upGo").disabled=false;$("#upFile").value="";$("#upMsg").textContent=n?`${n} file${n>1?"s":""} uploaded${house()?"":" — Curtainia has been notified"}.`:"";meta()}
+async function getFile(id,name){try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+TOK},body:JSON.stringify({action:"files.get",id:ORDER.id,file:id})});
+ if(!r.ok)throw new Error("Could not open the file.");const b=await r.blob();const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}catch(e){toast(e.message)}}
+
+/* ----- settings (Curtainia) ----- */
+async function showSettings(){VIEW="settings";setNav("settings");const v=$("#view");v.innerHTML=`<p class="small">Loading…</p>`;let st;try{st=await api("settings.get")}catch(e){v.innerHTML=`<p class="err">${esc(e.message)}</p>`;return}
+ const tg=st.tg;v.innerHTML=`<div class="ohead"><h1>Settings</h1></div>
+ <div class="panel"><div class="ph"><h2>Telegram alerts</h2><span class="small">${tg.chat?`Connected — alerts go to ${esc(tg.chat_name||"your chat")}`:tg.set?"Bot saved — finish step 3":"Not connected"}</span></div>
+  <p style="margin:0 0 12px">New orders, client edits, approvals, payments, files and notes arrive on your phone instantly. Telegram's bot service is free. Customers keep getting email, and WhatsApp messages you send with one click.</p>
+  <ol class="terms" style="color:var(--ink)"><li>In Telegram, open <b>@BotFather</b>, send <code>/newbot</code>, name it e.g. “Curtainia Trade” and copy the token it gives you.</li>
+   <li>Paste the token here and save.<div style="display:flex;gap:10px;flex-wrap:wrap;margin:8px 0"><input id="tgTok" placeholder="${tg.set?"Saved (…"+esc(tg.token_tail)+") — paste a new one to replace":"123456789:AA…"}" style="flex:1 1 320px" autocomplete="off"><button class="btn" id="tgSave">Save token</button></div></li>
+   <li>Open your new bot in Telegram, press <b>Start</b> and send any message. Then: <button class="btn ghost" id="tgFind" ${tg.set?"":"disabled"} style="margin-left:6px">Find my chat</button></li></ol>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" id="tgTest" ${tg.chat?"":"disabled"}>Send a test alert</button>${tg.set?'<button class="btn ghost" id="tgOff">Disconnect</button>':""}</div><p class="small" id="tgMsg" style="min-height:20px;margin-top:8px"></p></div>
+ <div class="panel"><div class="ph"><h2>Backups</h2><span class="small">${st.backup_day?"Last backup: "+esc(st.backup_day):"No backup yet"}</span></div>
+  <p style="margin:0 0 12px">Every morning the portal emails <b>${esc(st.house_mail)}</b> a backup: an Excel-ready CSV (one row per window) and a complete JSON file for restoring. Keep those emails — they are the copy outside the server.</p>
+  <button class="btn ghost" id="bkNow">Send a backup now</button><p class="small" id="bkMsg" style="min-height:20px;margin-top:8px"></p></div>
+ <div class="panel"><h2 style="margin-bottom:10px">Reminders</h2><p style="margin:0">Sent automatically by email: 2 hours before a client's 12-hour change window closes · 3 days before a quotation expires · 3 days after approval if the order is still unpaid (you get a Telegram alert too).</p></div>`;
+ const msg=(t,bad)=>{$("#tgMsg").className="small"+(bad?" err":"");$("#tgMsg").textContent=t};
+ $("#tgSave").onclick=async()=>{try{const r=await api("settings.tg",{op:"token",token:$("#tgTok").value.trim()});toast(`Saved — your bot is @${r.bot}. Now open it in Telegram and press Start.`,6000);showSettings()}catch(e){msg(e.message,1)}};
+ $("#tgFind").onclick=async()=>{try{await api("settings.tg",{op:"find"});toast("Connected — check Telegram for the confirmation.",5000);showSettings()}catch(e){msg(e.message,1)}};
+ $("#tgTest").onclick=async()=>{try{await api("settings.tg",{op:"test"});msg("Test sent — check Telegram.")}catch(e){msg(e.message,1)}};
+ if($("#tgOff"))$("#tgOff").onclick=async()=>{try{await api("settings.tg",{op:"off"});showSettings()}catch(e){msg(e.message,1)}};
+ $("#bkNow").onclick=async e=>{e.target.disabled=true;try{await api("backup.now");$("#bkMsg").textContent="Backup emailed to "+st.house_mail+"."}catch(err){$("#bkMsg").textContent=err.message}e.target.disabled=false}}
 
 /* ----- saving ----- */
 let saveT=null,saving=false,again=false;
@@ -283,6 +371,16 @@ function bind(){
  $("#smpAdd").onclick=()=>{const x=$("#smpF").value.trim().toUpperCase();if(!x)return;if(!D.smp.some(s=>s.f===x))D.smp.push({f:x,q:1});$("#smpF").value="";smpRender()};
  $("#smpList").addEventListener("input",e=>{const i=e.target.dataset.sq;if(i==null)return;D.smp[+i].q=e.target.value;smpRender(true)});
  $("#smpList").addEventListener("click",e=>{const i=e.target.dataset.sx;if(i==null)return;D.smp.splice(+i,1);smpRender()});
+ $("#dl").addEventListener("click",e=>{const k=e.target.dataset.dl;if(!k)return;busy(e.target,async()=>{clearTimeout(saveT);if(canEdit())await save();const D2=await docs();const o={...ORDER,data:D};
+  if(k==="oxls")D2.orderXlsx(o);else await D2.orderPDF(o,k==="qpdf"?"quote":k==="ipdf"?"invoice":"order")})});
+ $("#upGo").onclick=uploadFiles;
+ $("#fileList").addEventListener("click",async e=>{const g=e.target.dataset.fget,d=e.target.dataset.fdel;if(g){const f=ORDER.files.find(x=>x.id==g);getFile(+g,f?f.name:"file")}
+  if(d){if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent="sure?";return}try{const r=await api("files.delete",{id:ORDER.id,file:+d});ORDER=r.order;meta()}catch(err){toast(err.message)}}});
+ $("#cxOpen").onclick=()=>{$("#cxBox").classList.remove("hide");$("#cxReason").focus()};$("#cxNo").onclick=()=>$("#cxBox").classList.add("hide");
+ $("#cxGo").onclick=async()=>{const r=$("#cxReason").value.trim();if(!r){$("#cxReason").focus();return toast(ERR.reason)}if(await act("cancel",{reason:r}))toast("Order cancelled — the other side has been told.",5000)};
+ $("#view").addEventListener("click",async e=>{if(e.target.id==="reopen"){await act("reopen")}if(e.target.id==="useShip"){D.ship=e.target.dataset.v;$("#ship").value=D.ship;totals();dirty()}
+  const u=e.target.dataset.use;if(u){const c=e.target.closest(".tk");if(!c)return;const i=+c.dataset.i;D.lines[i].price=u;c.querySelector('[data-k="price"]').value=u;totals();dirty()}});
+ loadPricing();
  $("#smpSend").onclick=async()=>{if(!D.smp.length)return toast("Add at least one fabric.");if(await act("sample",{smp:D.smp})){D.smp=[];$("#smp").classList.add("hide");toast("Sample request sent — we'll reply with the shipping cost.")}};
 }
 function confirmDel(i){const L=D.lines[i];if(!L.room&&!L.fabric)return true;const b=document.querySelector(`.tk[data-i="${i}"] [data-act="del"]`);if(b.dataset.sure)return true;b.dataset.sure=1;b.textContent="Sure?";setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent="Remove"}},3000);return false}

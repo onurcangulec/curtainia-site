@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Curtainia Trade — Orders</title>
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://www.perdenial.com; base-uri 'self'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://www.perdenial.com; base-uri 'self'; object-src 'none'; form-action 'none'">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -106,6 +106,15 @@ table.list{width:100%;border-collapse:collapse;font-size:15px}
 .msgs pre{white-space:pre-wrap;font:14px/1.5 var(--b);background:var(--card2);border:1px solid var(--line);padding:12px;margin:6px 0 0}
 @media(max-width:640px){.qmeta,.msgs{grid-template-columns:1fr}.qt{font-size:13px}.qt .hide-s{display:none}}
 @media print{body{background:#fff}body>*:not(#qv){display:none!important}#qv{position:static;background:none;padding:0;overflow:visible}.qbar,.notify{display:none!important}.sheet{box-shadow:none;margin:0;padding:0;page-break-after:always}.sheet:last-child{page-break-after:auto}}
+.dl{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin:-10px 0 20px}
+.files{list-style:none;margin:0;padding:0}.files li{padding:8px 0;border-bottom:1px solid var(--line)}
+.sugg{font-size:13px;color:var(--muted);line-height:1.45;border-top:1px dashed var(--line);padding-top:8px}.sugg b{color:var(--bronze)}
+.rows .sugg{display:flex;flex-direction:column;gap:2px;border-top:0;padding:4px 0 10px}
+.pill.sx{border-color:var(--warn);color:var(--warn)}
+#cxBar{border-color:var(--warn);color:var(--warn)}
+#terms{position:fixed;inset:0;background:rgba(20,16,12,.62);z-index:25;display:flex;align-items:center;justify-content:center;padding:16px}
+#terms .box{background:var(--card);max-width:560px;width:100%;padding:clamp(20px,4vw,34px);max-height:90vh;overflow:auto}
+#terms ul{padding-left:18px;color:var(--muted);font-size:15px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;font-size:14px;z-index:30;max-width:90vw}
 </style>
 </head>
@@ -135,7 +144,7 @@ table.list{width:100%;border-collapse:collapse;font-size:15px}
         <p style="margin-top:14px"><button type="button" class="lnk" id="back">Use another email</button> · <span class="small">No code? Check spam, or wait a minute and send again.</span></p>
       </div>
       <ul class="perks"><li>230 drapes and sheers, up to 360 cm wide</li><li>Prices and quotations from our workroom, in writing</li><li>Every change and approval kept in one place</li></ul>
-      <p class="small" style="margin-top:20px">No trade account yet? Write to <b>export@curtainia.com</b>.</p>
+      <p class="small" style="margin-top:20px">No trade account yet? Write to <b>export@curtainia.com</b>. · <a class="lnk" href="privacy.html">Privacy &amp; terms</a></p>
     </form>
   </div>
 </section>
@@ -143,7 +152,7 @@ table.list{width:100%;border-collapse:collapse;font-size:15px}
 <section id="app" class="hide">
   <header class="top">
     <a class="mark" href="#">CURTAINIA <span style="font-family:var(--b);font-size:13px;letter-spacing:.04em;color:var(--muted)">Trade</span></a>
-    <nav class="nav" id="nav"><button data-v="orders">Orders</button><button data-v="clients" class="house-only">Clients</button></nav>
+    <nav class="nav" id="nav"><button data-v="orders">Orders</button><button data-v="clients" class="house-only">Clients</button><button data-v="settings" class="house-only">Settings</button></nav>
     <div class="who"><span>Signed in as <b id="who"></b></span><button class="btn ghost" id="out" style="min-height:40px;padding:6px 14px">Sign out</button></div>
   </header>
   <main class="wrapc" id="view"></main>
@@ -156,7 +165,17 @@ table.list{width:100%;border-collapse:collapse;font-size:15px}
     <div class="notify" id="qNotify"></div>
   </div>
 </div>
+<div id="terms" class="hide" role="dialog" aria-modal="true" aria-labelledby="tH"><div class="box">
+  <h2 id="tH" style="font-size:28px;margin-bottom:10px">Before you start</h2>
+  <p style="margin:0 0 10px">The Curtainia trade portal keeps the details you enter so we can quote, make and deliver your orders.</p>
+  <ul><li>We store your name, company, email, phone/WhatsApp, delivery and billing addresses, your orders, files you upload and the history of each order.</li>
+   <li>Curtainia Ltd (England and Wales, company no. 17203286) is responsible for this data. It is kept on a server in Germany and used only for your orders.</li>
+   <li>Orders, quotations and invoices are kept for 6 years for accounting; you can ask us to correct or delete anything else at export@curtainia.com.</li>
+   <li>Orders placed here follow the terms on each quotation: made-to-measure, ±1 cm, 100% payment in advance, no returns on made-to-order goods.</li></ul>
+  <p style="margin:6px 0 14px"><a class="lnk" href="privacy.html" target="_blank" rel="noopener">Read the full privacy notice and portal terms</a></p>
+  <label class="chk"><input type="checkbox" id="tAgree"> I have read and accept the privacy notice and portal terms.</label>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="btn" id="tGo" disabled>Continue</button><button class="btn ghost" id="tOut">Sign out</button></div></div></div>
 <div id="toast" class="hide" role="status"></div>
-<script src="app.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
