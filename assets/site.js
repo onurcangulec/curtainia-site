@@ -8,6 +8,8 @@
   'use strict';
 
   var WA = '905323934416';
+  /* Dil paketi: /de/ ve /fr/ sayfalari assets/i18n-xx.js ile window.CURTAINIA_T tanimlar; yoksa Ingilizce. */
+  var T = window.CURTAINIA_T || {};
   /* Curtainia'nın kendi GA4 ölçüm kimliği buraya yazılacak (örn. 'G-XXXXXXX').
      BOŞ kaldığı sürece: hiçbir çerez yazılmaz, Google'a hiçbir istek gitmez
      ve çerez şeridi de gösterilmez — onaylanacak bir şey yok. */
@@ -29,10 +31,10 @@
     var a = document.createElement('a');
     a.className = 'wa-float';
     a.href = 'https://wa.me/' + WA + '?text=' +
-      encodeURIComponent('Hello Curtainia, I would like a quote for made-to-measure curtains.');
+      encodeURIComponent(T.wa_text || 'Hello Curtainia, I would like a quote for made-to-measure curtains.');
     a.rel = 'noopener';
     a.target = '_blank';
-    a.setAttribute('aria-label', 'Message Curtainia on WhatsApp');
+    a.setAttribute('aria-label', T.wa_label || 'Message Curtainia on WhatsApp');
     a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.46 1.32 4.96L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm0 18.13h-.01a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.16 8.16 0 0 1-1.26-4.36c0-4.54 3.7-8.23 8.25-8.23 2.2 0 4.27.86 5.83 2.42a8.18 8.18 0 0 1 2.41 5.82c0 4.54-3.7 8.21-8.24 8.21Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.24-.64.8-.78.97-.14.16-.29.18-.54.06-.25-.13-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.5.11-.11.25-.29.37-.43.13-.15.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.47-.07 1.47-.6 1.67-1.18.21-.58.21-1.08.15-1.18-.06-.1-.22-.17-.47-.29Z"/></svg>';
     document.body.appendChild(a);
   }
@@ -83,12 +85,12 @@
     var box = document.createElement('div');
     box.className = 'crz';
     box.setAttribute('role', 'dialog');
-    box.setAttribute('aria-label', 'Cookie choice');
+    box.setAttribute('aria-label', T.cookie_label || 'Cookie choice');
     box.innerHTML =
-      '<p>We would like to use analytics cookies to see which pages help and which do not. ' +
-      'They run only if you accept. <a href="legal.html#cookies">Details</a>.</p>' +
-      '<div class="crz-b"><button type="button" class="no">Decline</button>' +
-      '<button type="button" class="ok">Accept</button></div>';
+      '<p>' + (T.cookie_p || 'We would like to use analytics cookies to see which pages help and which do not. ' +
+      'They run only if you accept. <a href="legal.html#cookies">Details</a>.') + '</p>' +
+      '<div class="crz-b"><button type="button" class="no">' + (T.decline || 'Decline') + '</button>' +
+      '<button type="button" class="ok">' + (T.accept || 'Accept') + '</button></div>';
     document.body.appendChild(box);
     requestAnimationFrame(function () {
       box.classList.add('open');
@@ -127,7 +129,7 @@
     function stamp() { if (ts) ts.value = String(Math.floor(Date.now() / 1000)); }
     function say(t) { if (note) note.textContent = t; }
     function done() { waiting = false; clearTimeout(timer); if (btn) btn.disabled = false; }
-    var FAIL = 'Sorry — that did not go through. Nothing you typed has been lost: please try ' +
+    var FAIL = T.fail || 'Sorry — that did not go through. Nothing you typed has been lost: please try ' +
                'again in a moment, or write to info@curtainia.com or WhatsApp +90 532 393 44 16.';
     stamp();
     /* curtain-calculator.html gönderir: ?olcu=…&mesaj=… — yalnız boş alanlara yazılır */
@@ -144,7 +146,7 @@
       var r = e.data && e.data.curtainiaForm;
       if (r === 'ok') {
         done();
-        say('Thank you — your enquiry is with us. We answer within one working day.');
+        say(T.ok || 'Thank you — your enquiry is with us. We answer within one working day.');
         track('generate_lead', { form: location.pathname });
         f.reset(); stamp();
       } else if (r === 'hata') {
@@ -155,7 +157,7 @@
     f.addEventListener('submit', function () {
       waiting = true;
       if (btn) btn.disabled = true;
-      say('Sending your enquiry…');
+      say(T.sending || 'Sending your enquiry…');
       clearTimeout(timer);
       timer = setTimeout(function () { if (waiting) { done(); say(FAIL); stamp(); } }, 15000);
     });
