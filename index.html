@@ -1,10 +1,42 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-US">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Curtainia | Made-to-measure curtain atelier</title>
-<meta name="description" content="Curtainia is a made-to-measure curtain atelier. Design your drapes, choose the fabric, heading and fullness, and book a consultation.">
+<title>Custom Curtains &amp; Drapes Online, Made to Measure | Curtainia</title>
+<meta name="description" content="Order custom curtains and drapes online. Choose the fabric, heading, fullness and size, and we make them to measure and ship them to your door.">
+<link rel="canonical" href="https://curtainia.com/">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#1b4632">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Curtainia">
+<meta property="og:url" content="https://curtainia.com/">
+<meta property="og:title" content="Custom Curtains &amp; Drapes Online, Made to Measure | Curtainia">
+<meta property="og:description" content="Choose your fabric, heading and size online. Every pair is cut and sewn to your measurements and shipped to your door.">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://curtainia.com/#organization",
+      "name": "Curtainia",
+      "url": "https://curtainia.com/",
+      "email": "info@curtainia.com",
+      "description": "Online store for made-to-measure curtains and drapes: drapery, sheers, blackout and custom print."
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://curtainia.com/#website",
+      "name": "Curtainia",
+      "url": "https://curtainia.com/",
+      "inLanguage": "en-US",
+      "publisher": { "@id": "https://curtainia.com/#organization" }
+    }
+  ]
+}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Marcellus&display=swap">
@@ -141,11 +173,11 @@ footer .brand { color: var(--gold-soft); }
   <div class="wrap">
     <a class="brand" href="#hero" aria-label="Curtainia home">CURTAINIA</a>
     <nav class="nav-links" aria-label="Main">
-      <a href="#atelier">Atelier</a>
-      <a href="#studio">Drape studio</a>
-      <a href="#collections">Fabrics</a>
-      <a href="#process">How it works</a>
-      <a class="keep" href="#consult">Consultation</a>
+      <a href="#why">Why made to measure</a>
+      <a href="#studio">Design yours</a>
+      <a href="#collections">Curtains &amp; drapes</a>
+      <a href="#process">How to order</a>
+      <a class="keep" href="#consult">Get a price</a>
     </nav>
   </div>
 </header>
@@ -153,22 +185,22 @@ footer .brand { color: var(--gold-soft); }
 <section id="hero" aria-label="Introduction">
   <canvas id="heroCanvas" aria-hidden="true"></canvas>
   <div class="hero-copy" id="heroCopy">
-    <h1>Curtains made for one room at a time.</h1>
-    <p>Curtainia is a made-to-measure curtain atelier. Tell us about the room and we design, cut and sew the drapes to fit it.</p>
+    <h1>Custom curtains and drapes, made to measure.</h1>
+    <p>Choose the fabric, heading and size online. We cut and sew every pair to your window and ship it to your door.</p>
     <div class="cta-row">
-      <a class="btn" href="#consult">Book a design consultation</a>
-      <a class="link" href="#studio">Try the drape studio</a>
+      <a class="btn" href="#consult">Get a price for your window</a>
+      <a class="link" href="#studio">Design your curtains</a>
     </div>
   </div>
 </section>
 
-<section id="atelier" class="band">
+<section id="why" class="band">
   <div class="wrap two">
-    <h2 class="statement">Every window is different, so every pair is drawn from scratch.</h2>
+    <h2 class="statement">Ready-made curtains come in a few sizes. Your window comes in one.</h2>
     <div class="prose">
-      <p>We work with homeowners, interior designers and hospitality projects. You can arrive with exact measurements, a few photos, or only an idea of how the room should feel.</p>
-      <p>Together we settle the fabric, the heading and the fullness. Most pairs hang best at two to two and a half times the width of the track, and we tell you when a window wants less or more.</p>
-      <p>Each commission is cut and sewn in our workshop in Bursa, Türkiye, and sent to your door.</p>
+      <p>Curtainia is an online curtain shop where every order is made to measure. Enter the width of your rod or track and the drop you want, and the curtains are cut to fit, not shortened or pinned.</p>
+      <p>You choose the fabric, the heading (pinch pleat, wave, grommet or pencil pleat) and the fullness. Most windows look best at two to two and a half times the rod width, and our size guide shows you how to measure.</p>
+      <p>Every pair is cut and sewn in our own workshop in Bursa, Türkiye, the heart of the textile industry, and shipped straight to your door.</p>
     </div>
   </div>
 </section>
@@ -176,8 +208,8 @@ footer .brand { color: var(--gold-soft); }
 <section id="studio" class="band band-mist">
   <div class="wrap">
     <div class="studio-head">
-      <h2>Drape studio</h2>
-      <p>Choose a tone and a heading, then change the fullness and open the curtains to see how the fabric falls. Send us the result and we start from there.</p>
+      <h2>Design your curtains</h2>
+      <p>Choose a colour and a heading, then change the fullness and open the curtains to see how the fabric falls. Send us your design and window size and we reply with a price.</p>
     </div>
     <div class="studio">
       <div class="stage"><canvas id="studioCanvas" role="img" aria-label="Preview of a pair of curtains in the chosen colour, heading and fullness"></canvas></div>
@@ -200,7 +232,7 @@ footer .brand { color: var(--gold-soft); }
         </div>
         <div class="readout">
           <p id="summary" aria-live="polite"></p>
-          <a class="btn btn-gold" id="askLink" href="#consult">Ask about this drape</a>
+          <a class="btn btn-gold" id="askLink" href="#consult">Get a price for this design</a>
           <p class="note">On-screen colours are a guide. We confirm every shade against a physical swatch before anything is cut.</p>
         </div>
       </div>
@@ -211,28 +243,28 @@ footer .brand { color: var(--gold-soft); }
 <section id="collections" class="band">
   <div class="wrap">
     <div class="section-head">
-      <h2 class="section-title">Four ways to dress a window</h2>
-      <p>The fabric decides how a room feels at noon and at night. These are the families we make most often.</p>
+      <h2 class="section-title">Shop custom curtains by type</h2>
+      <p>The fabric decides how a room feels at noon and at night. Every type is made to your width and drop.</p>
     </div>
     <div class="strips">
       <article class="strip">
         <div class="fabric" style="--c:#6c7a6d;--d:rgba(0,0,0,.22);--l:rgba(255,255,255,.12)"></div>
-        <h3>Drapery</h3>
-        <p>Lined, full-bodied fabrics that hang in deep folds and close a room around you.</p>
+        <h3>Custom drapes</h3>
+        <p>Lined, full-bodied drapery fabrics that hang in deep folds and close a room around you.</p>
       </article>
       <article class="strip">
         <div class="fabric" style="--c:#e4e1d4;--d:rgba(0,0,0,.07);--l:rgba(255,255,255,.55)"></div>
-        <h3>Sheers</h3>
+        <h3>Sheer curtains</h3>
         <p>Voile and semi-sheer weaves that soften daylight and keep the view.</p>
       </article>
       <article class="strip">
         <div class="fabric" style="--c:#1b4632;--d:rgba(0,0,0,.34);--l:rgba(255,255,255,.08)"></div>
-        <h3>Blackout</h3>
-        <p>Double blackout cloth for bedrooms and media rooms where the dark matters.</p>
+        <h3>Blackout curtains</h3>
+        <p>Blackout fabric for bedrooms and media rooms where the dark matters.</p>
       </article>
       <article class="strip">
         <div class="fabric" style="--c:#b49667;--d:rgba(0,0,0,.2);--l:rgba(255,255,255,.2)"></div>
-        <h3>Custom print</h3>
+        <h3>Custom printed curtains</h3>
         <p>Your own pattern or artwork, printed to the width and drop of your window.</p>
       </article>
     </div>
@@ -241,12 +273,12 @@ footer .brand { color: var(--gold-soft); }
 
 <section id="process" class="band band-green">
   <div class="wrap">
-    <h2 class="section-title">From first call to hanging</h2>
+    <h2 class="section-title">How to order custom curtains online</h2>
     <ol class="steps">
-      <li><h3>Brief</h3><p>Tell us about the room. Photos and window sizes are enough to begin.</p></li>
-      <li><h3>Design</h3><p>We propose the fabric, heading and fullness, and send swatches to see and touch.</p></li>
-      <li><h3>Make</h3><p>Your pair is cut and sewn to your measurements in our workshop.</p></li>
-      <li><h3>Hang</h3><p>It ships to your door with simple guidance for hanging it well.</p></li>
+      <li><h3>Choose</h3><p>Pick the fabric, colour and heading. Order fabric swatches first if you want to see and touch them.</p></li>
+      <li><h3>Measure</h3><p>Measure the rod or track width and the drop. Our guide shows you where to measure.</p></li>
+      <li><h3>We make</h3><p>Your curtains are cut and sewn to your exact size in our workshop.</p></li>
+      <li><h3>Delivered</h3><p>They ship to your door ready to hang, with hooks or grommets in place.</p></li>
     </ol>
   </div>
 </section>
@@ -254,8 +286,8 @@ footer .brand { color: var(--gold-soft); }
 <section id="consult" class="band">
   <div class="wrap two">
     <div class="prose">
-      <h2 class="section-title">Book a design consultation</h2>
-      <p>Tell us what you are dressing and we will reply with a first proposal. Designers and trade clients are welcome, and so are projects with many windows.</p>
+      <h2 class="section-title">Get a price for your curtains</h2>
+      <p>Our online store is opening soon. Until then, send us your window sizes and the fabric you like and we reply with a price and lead time. Interior designers, hotels and projects with many windows are welcome.</p>
       <p>Prefer to write directly? <span class="mail">info@curtainia.com</span></p>
     </div>
     <form class="form" id="consultForm" novalidate>
@@ -263,8 +295,8 @@ footer .brand { color: var(--gold-soft); }
       <div class="field"><label for="cEmail">Email</label><input id="cEmail" name="email" type="email" autocomplete="email" required></div>
       <div class="field"><label for="cType">What are you dressing?</label>
         <select id="cType" name="type"><option>A home</option><option>A hotel or restaurant</option><option>A project for a client</option></select></div>
-      <div class="field"><label for="cNote">The windows, in your words</label><textarea id="cNote" name="note" placeholder="Rooms, rough sizes, the mood you want"></textarea></div>
-      <div><button class="btn" type="submit">Send consultation request</button></div>
+      <div class="field"><label for="cNote">Your windows</label><textarea id="cNote" name="note" placeholder="Width and drop of each window, fabric or colour you like"></textarea></div>
+      <div><button class="btn" type="submit">Send price request</button></div>
       <p class="status" id="formStatus" role="status"></p>
     </form>
   </div>
@@ -273,7 +305,7 @@ footer .brand { color: var(--gold-soft); }
 <footer>
   <div class="wrap">
     <span class="brand">CURTAINIA</span>
-    <span>Made-to-measure curtains</span>
+    <span>Custom curtains &amp; drapes, made to measure</span>
     <span>info@curtainia.com</span>
   </div>
 </footer>
@@ -417,8 +449,8 @@ document.documentElement.classList.add('js');
 
   document.getElementById('askLink').addEventListener('click', function () {
     var n = document.getElementById('cNote');
-    var line = 'I would like to ask about this drape: ' + summaryText() + '.';
-    if (n.value.indexOf('I would like to ask about this drape') !== 0) n.value = line + (n.value ? '\n\n' + n.value : '');
+    var line = 'I would like a price for this design: ' + summaryText() + '.';
+    if (n.value.indexOf('I would like a price for this design') !== 0) n.value = line + (n.value ? '\n\n' + n.value : '');
     else n.value = line + n.value.slice(n.value.indexOf('\n'));
   });
 
@@ -429,7 +461,7 @@ document.documentElement.classList.add('js');
     if (!nm.value.trim() || !em.checkValidity() || !em.value.trim()) { s.textContent = 'Add your name and a valid email address so we can reply.'; (nm.value.trim() ? em : nm).focus(); return; }
     var body = 'Name: ' + nm.value + '\nEmail: ' + em.value + '\nDressing: ' + document.getElementById('cType').value + '\n\n' + document.getElementById('cNote').value;
     s.textContent = 'Your email app should open with the request filled in. If nothing opens, write to info@curtainia.com.';
-    window.location.href = 'mailto:info@curtainia.com?subject=' + encodeURIComponent('Design consultation request') + '&body=' + encodeURIComponent(body);
+    window.location.href = 'mailto:info@curtainia.com?subject=' + encodeURIComponent('Curtain price request') + '&body=' + encodeURIComponent(body);
   });
 
   var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { drawHero(); drawStudio(); }, 80); });
