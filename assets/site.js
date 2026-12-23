@@ -130,7 +130,7 @@
     function say(t) { if (note) note.textContent = t; }
     function done() { waiting = false; clearTimeout(timer); if (btn) btn.disabled = false; }
     var FAIL = T.fail || 'Sorry — that did not go through. Nothing you typed has been lost: please try ' +
-               'again in a moment, or write to info@curtainia.com or WhatsApp +90 532 393 44 16.';
+               'again in a moment, or write to support@curtainia.com or WhatsApp +90 532 393 44 16.';
     stamp();
     /* curtain-calculator.html gönderir: ?olcu=…&mesaj=… — yalnız boş alanlara yazılır */
     try {
